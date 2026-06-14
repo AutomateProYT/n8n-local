@@ -1,0 +1,43 @@
+version: '3.8'
+
+networks:
+  n8n_network:
+    driver: bridge
+
+volumes:
+  db_storage:
+  n8n_storage:
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: postgres_db
+    restart: always
+    networks:
+      - n8n_network
+    environment:
+      - POSTGRES_USER=n8n_user
+      - POSTGRES_PASSWORD=n8n_secure_password_2026
+      - POSTGRES_DB=n8n_database
+    volumes:
+      - db_storage:/var/lib/postgresql/data
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: n8n_automation
+    restart: always
+    networks:
+      - n8n_network
+    ports:
+      - "5678:5678"
+    environment:
+      - DB_TYPE=postgresdb
+      - DB_POSTGRESDB_HOST=postgres
+      - DB_POSTGRESDB_PORT=5432
+      - DB_POSTGRESDB_DATABASE=n8n_database
+      - DB_POSTGRESDB_USER=n8n_user
+      - DB_POSTGRESDB_PASSWORD=n8n_secure_password_2026
+    volumes:
+      - n8n_storage:/home/node/.n8n
+    depends_on:
+      - postgres
